@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>OpenBible — 开放圣经研读</title>
+    <meta name="description" content="OpenBible 圣经研读平台：含AI解析、注释、笔记、计划、音视频的现代经文研读工具">
+    <!-- PWA / App meta -->
+    <meta name="theme-color" content="#5865f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="OpenBible">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <!-- Open Graph -->
+    <meta property="og:title" content="OpenBible — 开放圣经研读">
+    <meta property="og:description" content="AI助手研经平台，支持选节、解析、笔记">
+    <meta property="og:type" content="website">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@300;400;600&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- ======================================================
+     APP SHELL: fixed 3-column layout
+  ====================================================== -->
+    <div id="app" class="app-shell">
+
+        <!-- ── LEFT NAV ── -->
+        <aside id="left-nav" class="left-nav">
+            <!-- Brand -->
+            <div class="nav-brand">
+                <span class="brand-icon"><i class="fa-solid fa-book-open-reader"></i></span>
+                <span class="brand-name">OpenBible</span>
+                <button id="nav-collapse-btn" class="icon-btn" title="折叠侧栏">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
+            </div>
+
+            <!-- View switcher -->
+            <nav class="nav-views">
+                <button class="nav-item active" data-view="reading"><i
+                        class="fa-solid fa-book-bible"></i><span data-i18n="nav.reading">圣经阅读</span></button>
+                <button class="nav-item" data-view="plan"><i
+                        class="fa-solid fa-calendar-check"></i><span data-i18n="nav.plan">读经计划</span></button>
+                <button class="nav-item" data-view="video"><i
+                        class="fa-solid fa-circle-play"></i><span data-i18n="nav.video">视频</span></button>
+                <button class="nav-item" data-view="audio"><i
+                        class="fa-solid fa-headphones"></i><span data-i18n="nav.audio">音频</span></button>
+            </nav>
+
+            <div class="nav-divider"></div>
+
+            <!-- Bible navigator (only shown in reading view) -->
+            <div id="bible-nav" class="bible-nav">
+                <!-- Testament toggle -->
+                <div class="testament-toggle">
+                    <button class="testament-btn active" data-testament="ot" data-i18n="nav.ot">旧约</button>
+                    <button class="testament-btn" data-testament="nt" data-i18n="nav.nt">新约</button>
+                </div>
+                <!-- Book list -->
+                <div id="book-list" class="book-list"></div>
+            </div>
+
+            <!-- Bottom -->
+            <div class="nav-bottom">
+                <button class="nav-item" data-view="settings"><i class="fa-solid fa-gear"></i><span data-i18n="nav.settings">设置</span></button>
+                <button id="theme-btn" class="nav-item" title="切换主题"><i
+                        class="fa-solid fa-moon"></i><span data-i18n="nav.dark">深色模式</span></button>
+            </div>
+        </aside>
+
+        <!-- ── CENTER COLUMN ── -->
+        <main class="center-col">
+
+            <!-- Top header bar -->
+            <header class="top-bar" id="top-bar">
+                <!-- Mobile nav toggle -->
+                <button id="mobile-nav-btn" class="icon-btn mobile-only" title="导航">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <!-- Desktop nav toggle (always visible) -->
+                <button id="nav-toggle-btn" class="icon-btn desktop-nav-toggle" title="展开/折叠侧栏">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+
+                <!-- Breadcrumb / chapter info (reading view) -->
+                <div id="reading-breadcrumb" class="breadcrumb-area">
+                    <button id="book-ch-btn" class="breadcrumb-btn">
+                        <span id="breadcrumb-book">创世记</span>
+                        <span class="sep">·</span>
+                        <span id="breadcrumb-ch" data-i18n-dynamic="chapter">第 1 章</span>
+                        <i class="fa-solid fa-chevron-down" style="font-size:0.75rem;opacity:0.5;margin-left:4px;"></i>
+                    </button>
+                    <div class="breadcrumb-sep"></div>
+                    <select id="version-select" class="version-pill">
+                        <option value="cuv">和合本 CUV</option>
+                        <option value="kjv">KJV</option>
+                        <option value="niv">NIV</option>
+                        <option value="krv">개역개정 KRV</option>
+                    </select>
+                </div>
+
+                <!-- Header right actions -->
+                <div class="top-actions">
+                    <!-- Prominent language switcher - always visible -->
+                    <div class="lang-switcher-pill" title="Language / 语言 / 언어">
+                        <button class="lang-btn active" data-lang="zh">中</button>
+                        <button class="lang-btn" data-lang="en">EN</button>
+                        <button class="lang-btn" data-lang="ko">한</button>
+                    </div>
+                    <button id="listen-btn" class="pill-action-btn" title="收听本章"
+                        onclick="window._openAudioPlayer && window._openAudioPlayer()">
+                        <i class="fa-solid fa-headphones"></i> <span data-i18n="topbar.listen">收听</span>
+                    </button>
+                    <button id="search-btn" class="icon-btn" title="搜索">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                    <button id="panel-toggle-btn" class="icon-btn" title="研经面板">
+                        <i class="fa-solid fa-sidebar"></i>
+                    </button>
+                    <!-- Auth / user area -->
+                    <button id="auth-login-btn" class="pill-action-btn auth-login-pill" title="登录">
+                        <i class="fa-solid fa-user"></i> <span data-i18n="auth.login">登录</span>
+                    </button>
+                    <div id="auth-user-area" class="auth-user-area hidden" title="点击退出">
+                        <span id="auth-avatar" class="auth-avatar">U</span>
+                        <span id="auth-username-display" class="auth-username"></span>
+                        <button id="auth-logout-btn" class="auth-logout-btn" title="退出">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- In-page Audio Player Bar (hidden until Listen clicked) -->
+            <div id="audio-player-bar" class="audio-player-bar hidden">
+                <div class="apb-left">
+                    <button id="apb-play" class="apb-btn apb-play-btn">
+                        <i class="fa-solid fa-play" id="apb-play-icon"></i>
+                    </button>
+                    <div class="apb-info">
+                        <span id="apb-title" class="apb-title">创世记 第1章</span>
+                        <span id="apb-time" class="apb-time">0:00 / 0:00</span>
+                    </div>
+                </div>
+                <div class="apb-center">
+                    <input type="range" id="apb-progress" class="apb-progress" value="0" min="0" max="100">
+                </div>
+                <div class="apb-right">
+                    <span class="apb-label" data-i18n="audio.speed">语速</span>
+                    <select id="apb-speed" class="apb-speed">
+                        <option value="0.75">0.75x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                    </select>
+                    <button id="apb-follow" class="apb-btn apb-toggle" title="跟读模式">
+                        <i class="fa-solid fa-person-walking"></i>
+                        <span data-i18n="audio.follow">跟读</span>
+                    </button>
+                    <button id="apb-close" class="apb-btn apb-close-btn" title="关闭">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <!-- Hidden HTML5 audio element -->
+                <audio id="apb-audio"></audio>
+            </div>
+
+            <!-- Content area — all views rendered here -->
+            <div class="content-area" id="content-area">
+
+                <!-- ===== READING VIEW ===== -->
+                <div id="view-reading" class="view active-view">
+                    <!-- Selection toolbar (shows when verses selected) -->
+                    <div id="selection-bar" class="selection-bar hidden">
+                        <span id="sel-count-label" class="sel-count"><i class="fa-solid fa-check-square"></i> <span data-i18n="sel.selected">已选</span> <span id="sel-count">0</span> <span data-i18n="sel.verses">节</span></span>
+                        <div class="sel-actions">
+                            <button class="sel-btn" id="sel-copy-btn" ><i class="fa-solid fa-copy"></i><span data-i18n="sel.copy">复制</span></button>
+                            <button class="sel-btn" id="sel-note-btn" title="添加笔记"><i
+                                    class="fa-solid fa-note-sticky"></i></button>
+                            <button class="sel-btn" id="sel-share-btn" title="分享"><i
+                                    class="fa-solid fa-share-nodes"></i></button>
+                            <!-- Color dots -->
+                            <span class="sel-dot" data-color="#FEF08A" style="background:#FEF08A" title="黄色"></span>
+                            <span class="sel-dot" data-color="#BBF7D0" style="background:#BBF7D0" title="绿色"></span>
+                            <span class="sel-dot" data-color="#BAE6FD" style="background:#BAE6FD" title="蓝色"></span>
+                            <span class="sel-dot" data-color="#FBCFE8" style="background:#FBCFE8" title="粉色"></span>
+                            <span class="sel-dot" data-color="#DDD6FE" style="background:#DDD6FE" title="紫色"></span>
+                            <button class="sel-btn" id="sel-clear-btn" ><i class="fa-solid fa-xmark"></i><span data-i18n="sel.clear">清除</span></button>
+                        </div>
+                    </div>
+
+                    <!-- Chapter nav top -->
+                    <div class="chapter-nav">
+                        <button id="prev-ch" class="ch-nav-btn"><i class="fa-solid fa-chevron-left"></i> <span data-i18n="nav.prev">上一章</span></button>
+                        <span id="ch-nav-label" class="ch-nav-label">创世记 1</span>
+                        <button id="next-ch" class="ch-nav-btn"><span data-i18n="nav.next">下一章</span> <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+
+                    <!-- Bible text -->
+                    <div id="bible-text" class="bible-text">
+                        <div class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> 加载中...</div>
+                    </div>
+
+                    <!-- Chapter nav bottom -->
+                    <div class="chapter-nav chapter-nav-bottom">
+                        <button id="prev-ch-b" class="ch-nav-btn"><i class="fa-solid fa-chevron-left"></i> <span data-i18n="nav.prev">上一章</span></button>
+                        <button id="next-ch-b" class="ch-nav-btn"><span data-i18n="nav.next">下一章</span> <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- ===== PLAN VIEW ===== -->
+                <div id="view-plan" class="view hidden-view">
+                    <div class="view-header-title"><i class="fa-solid fa-calendar-check"></i> <span data-i18n="nav.plan">读经计划</span></div>
+                    <div id="plan-render" class="view-content"></div>
+                </div>
+
+                <!-- ===== VIDEO VIEW ===== -->
+                <div id="view-video" class="view hidden-view">
+                    <div class="view-header-title"><i class="fa-solid fa-circle-play"></i> <span data-i18n="nav.video">视频</span></div>
+                    <div id="video-render" class="view-content"></div>
+                </div>
+
+                <!-- ===== AUDIO VIEW ===== -->
+                <div id="view-audio" class="view hidden-view">
+                    <div class="view-header-title"><i class="fa-solid fa-headphones"></i> <span data-i18n="nav.audio">音频</span></div>
+                    <div id="audio-render" class="view-content"></div>
+                </div>
+
+                <!-- ===== SETTINGS VIEW ===== -->
+                <div id="view-settings" class="view hidden-view">
+                    <div class="view-header-title"><i class="fa-solid fa-gear"></i> <span data-i18n="nav.settings">设置</span></div>
+                    <div id="settings-render" class="view-content"></div>
+                </div>
+
+            </div><!-- /content-area -->
+        </main>
+
+        <!-- ── RIGHT STUDY PANEL ── -->
+        <aside id="study-panel" class="study-panel">
+            <!-- Panel tabs -->
+            <div class="panel-tab-bar">
+                <button class="panel-tab active" data-tab="ai"><i class="fa-solid fa-sparkles"></i> <span data-i18n="tab.ai">AI</span></button>
+                <button class="panel-tab" data-tab="study"><i class="fa-solid fa-book-open"></i> <span data-i18n="tab.study">研经</span></button>
+                <button class="panel-tab" data-tab="notes"><i class="fa-solid fa-note-sticky"></i> <span data-i18n="tab.notes">笔记</span></button>
+                <button class="panel-tab" data-tab="bookmarks"><i class="fa-solid fa-bookmark"></i> <span data-i18n="tab.bookmarks">书签</span></button>
+            </div>
+
+            <!-- ── AI SEARCH tab ── -->
+            <div id="tab-ai" class="tab-content">
+                <div class="panel-section">
+                    <div class="ai-search-box">
+                        <input id="ai-search-input" type="text" class="ai-search-input" placeholder="向 AI 提问关于经文的问题...">
+                        <button id="ai-search-btn" class="ai-search-submit"><i
+                                class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+                <div id="ai-messages" class="ai-messages">
+                    <div class="ai-bubble ai-welcome">
+                        <div class="ai-bubble-icon"><i class="fa-solid fa-sparkles"></i></div>
+                        <div class="ai-bubble-text">
+                            <p>我是您的AI研经助手。您可以在左侧累计点击多节经文，然后点击「AI 解析」按钮获取解析。</p>
+                            <p class="tip-text">💡 <strong>选节：</strong>点击=选/取消 · Shift+点击=范围选 · 支持多节累计</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── STUDY tab ── -->
+            <div id="tab-study" class="tab-content hidden">
+                <!-- Selected verse reference -->
+                <div class="panel-section verse-ref-section" id="study-ref-section">
+                    <div class="study-no-selection">
+                        <div class="no-sel-icon"><i class="fa-solid fa-hand-pointer"></i></div>
+                        <p>点击左侧经文<br>查看AI解析与注释</p>
+                    </div>
+                    <div id="study-selection-display" class="study-selection-display hidden">
+                        <div class="study-ref-pill" id="study-ref-pill">
+                            <i class="fa-solid fa-book-bible"></i>
+                            <span id="study-ref-text">—</span>
+                        </div>
+                        <div class="study-verse-block" id="study-verse-block"></div>
+                        <!-- AI Analysis trigger button -->
+                        <button id="run-ai-btn" class="run-ai-btn" style="display:none;"
+                            onclick="window._runAIAnalysis && window._runAIAnalysis()">
+                            <i class="fa-solid fa-sparkles"></i> AI 解析选中经文
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI summary -->
+                <div class="panel-section" id="study-ai-section" style="display:none;">
+                    <div class="section-label"><i class="fa-solid fa-sparkles"></i> AI 经文解析</div>
+                    <div class="ai-summary-card" id="ai-summary-card">
+                        <div class="ai-loading" id="ai-loading"><span></span><span></span><span></span></div>
+                        <div id="ai-summary-text" class="ai-summary-text"></div>
+                    </div>
+                </div>
+
+                <!-- Commentary -->
+                <div class="panel-section" id="study-comm-section" style="display:none;">
+                    <div class="section-label"><i class="fa-solid fa-scroll"></i> 注释</div>
+                    <div id="commentary-content"></div>
+                </div>
+
+                <!-- Cross references -->
+                <div class="panel-section" id="study-cross-section" style="display:none;">
+                    <div class="section-label"><i class="fa-solid fa-link"></i> 交叉参考</div>
+                    <div id="cross-ref-content"></div>
+                </div>
+            </div>
+
+            <!-- ── NOTES tab ── -->
+            <div id="tab-notes" class="tab-content hidden">
+                <div class="panel-section">
+                    <div class="note-context" id="note-context-label"></div>
+                    <div class="note-input-area">
+                        <textarea id="note-input" class="note-textarea" placeholder="添加笔记...（先在左侧选中经文）"></textarea>
+                        <button id="save-note-btn" class="save-note-btn">
+                            <i class="fa-solid fa-save"></i> 保存笔记
+                        </button>
+                    </div>
+                </div>
+                <div id="notes-list" class="notes-list"></div>
+            </div>
+
+            <!-- ── BOOKMARKS tab ── -->
+            <div id="tab-bookmarks" class="tab-content hidden">
+                <div id="bookmarks-list" class="notes-list">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-bookmark"></i>
+                        <p>暂无书签<br><span>选中经文后点击书签标签添加</span></p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </div><!-- /app-shell -->
+
+    <!-- ── OVERLAYS ── -->
+
+    <!-- Search overlay -->
+    <div id="search-overlay" class="overlay hidden">
+        <div class="overlay-backdrop" id="search-backdrop"></div>
+        <div class="search-modal">
+            <div class="search-header">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="search-input" type="text" class="search-modal-input" placeholder="搜索经文关键词...">
+                <button id="search-close" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+
+    <!-- Chapter picker overlay -->
+    <div id="chapter-overlay" class="overlay hidden">
+        <div class="overlay-backdrop" id="chapter-backdrop"></div>
+        <div class="chapter-picker-modal">
+            <div class="picker-header">
+                <button id="picker-back-btn" class="icon-btn"><i class="fa-solid fa-arrow-left"></i></button>
+                <h2 id="picker-title">选择书卷</h2>
+                <button id="picker-close" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <!-- Book grid -->
+            <div id="picker-books" class="picker-books">
+                <div class="picker-testament-label">旧约</div>
+                <div id="picker-ot" class="book-grid"></div>
+                <div class="picker-testament-label">新约</div>
+                <div id="picker-nt" class="book-grid"></div>
+            </div>
+            <!-- Chapter grid -->
+            <div id="picker-chapters" class="picker-chapters hidden">
+                <div id="chapter-grid" class="chapter-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context menu -->
+    <div id="ctx-menu" class="ctx-menu hidden">
+        <button class="ctx-item" id="ctx-copy"><i class="fa-solid fa-copy"></i> 复制经文</button>
+        <button class="ctx-item" id="ctx-note"><i class="fa-solid fa-note-sticky"></i> 添加笔记</button>
+        <button class="ctx-item" id="ctx-bookmark"><i class="fa-solid fa-bookmark"></i> 添加书签</button>
+        <div class="ctx-sep"></div>
+        <div class="ctx-colors">
+            <span class="ctx-color" data-color="#FEF08A" style="background:#FEF08A" title="黄"></span>
+            <span class="ctx-color" data-color="#BBF7D0" style="background:#BBF7D0" title="绿"></span>
+            <span class="ctx-color" data-color="#BAE6FD" style="background:#BAE6FD" title="蓝"></span>
+            <span class="ctx-color" data-color="#FBCFE8" style="background:#FBCFE8" title="粉"></span>
+            <span class="ctx-color" data-color="#DDD6FE" style="background:#DDD6FE" title="紫"></span>
+            <span class="ctx-color ctx-clear" data-color="" title="清除"><i class="fa-solid fa-xmark"
+                    style="font-size:0.6rem;"></i></span>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden"><i class="fa-solid fa-check"></i> <span id="toast-msg"></span></div>
+
+    <!-- Mobile bottom nav bar (only visible on mobile via CSS) -->
+    <nav id="bottom-nav" class="bottom-nav">
+        <button class="bottom-nav-btn active" data-view="reading">
+            <i class="fa-solid fa-book-bible"></i>
+            <span>圣经</span>
+        </button>
+        <button class="bottom-nav-btn" data-view="plan">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span data-i18n="nav.plan">计划</span>
+        </button>
+        <button class="bottom-nav-btn" id="bottom-study-btn">
+            <i class="fa-solid fa-sparkles"></i>
+            <span id="bottom-sel-badge"></span>
+            <span data-i18n="topbar.panel">研经</span>
+        </button>
+        <button class="bottom-nav-btn" data-view="audio">
+            <i class="fa-solid fa-headphones"></i>
+            <span>音频</span>
+        </button>
+        <button class="bottom-nav-btn" id="bottom-search-btn">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span data-i18n="topbar.search2">搜索</span>
+        </button>
+    </nav>
+
+    <!-- Mobile sidebar overlay -->
+    <div id="mobile-overlay" class="mobile-overlay hidden"></div>
+
+    <!-- ════════════════════════════════════════
+         AUTH MODAL
+    ════════════════════════════════════════ -->
+    <div id="auth-modal" class="overlay hidden">
+        <div id="auth-modal-backdrop" class="overlay-backdrop"></div>
+        <div class="auth-modal-box">
+            <button id="auth-modal-close" class="auth-modal-close">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="auth-modal-logo">
+                <span class="brand-icon"><i class="fa-solid fa-book-open-reader"></i></span>
+                <span style="font-size:1.1rem;font-weight:700;color:var(--text-primary);">OpenBible</span>
+            </div>
+            <h2 id="auth-modal-title" data-i18n="auth.title.login">登录 OpenBible</h2>
+            <div id="auth-login-form">
+                <div class="auth-field">
+                    <label data-i18n="auth.username">用户名</label>
+                    <input id="auth-login-user" type="text" autocomplete="username" placeholder="用户名">
+                </div>
+                <div class="auth-field">
+                    <label data-i18n="auth.password">密码</label>
+                    <input id="auth-login-pass" type="password" autocomplete="current-password" placeholder="密码">
+                </div>
+                <p id="auth-login-error" class="auth-error"></p>
+                <button id="auth-login-submit" class="auth-submit-btn"><span data-i18n="auth.login">登录</span></button>
+                <p class="auth-switch"><a id="auth-goto-register" href="#" data-i18n="auth.no-account">没有账号？注册</a></p>
+            </div>
+            <div id="auth-register-form" class="hidden">
+                <div class="auth-field">
+                    <label data-i18n="auth.username">用户名</label>
+                    <input id="auth-reg-user" type="text" autocomplete="username" placeholder="用户名">
+                </div>
+                <div class="auth-field">
+                    <label data-i18n="auth.email">邮箱</label>
+                    <input id="auth-reg-email" type="email" autocomplete="email" placeholder="邮箱">
+                </div>
+                <div class="auth-field">
+                    <label data-i18n="auth.password">密码</label>
+                    <input id="auth-reg-pass" type="password" autocomplete="new-password" placeholder="密码（至少6位）">
+                </div>
+                <p id="auth-register-error" class="auth-error"></p>
+                <button id="auth-register-submit" class="auth-submit-btn"><span data-i18n="auth.register">注册</span></button>
+                <p class="auth-switch"><a id="auth-goto-login" href="#" data-i18n="auth.has-account">已有账号？登录</a></p>
+            </div>
+            <div class="auth-lang-row">
+                <button class="lang-btn active" data-lang="zh" onclick="setLang('zh')">中文</button>
+                <button class="lang-btn" data-lang="en" onclick="setLang('en')">English</button>
+                <button class="lang-btn" data-lang="ko" onclick="setLang('ko')">한국어</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         VIDEO PLAYER MODAL
+    ════════════════════════════════════════ -->
+    <div id="video-modal" class="overlay hidden">
+        <div class="overlay-backdrop" onclick="window._closeVideoModal && window._closeVideoModal()"></div>
+        <div class="video-modal-box">
+            <div class="video-modal-header">
+                <span id="video-modal-title" class="video-modal-title">视频</span>
+                <button class="icon-btn" onclick="window._closeVideoModal && window._closeVideoModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="video-modal-player">
+                <video id="video-modal-el" controls playsinline
+                    style="width:100%;border-radius:8px;background:#000;display:none;"></video>
+                <iframe id="video-modal-iframe" allowfullscreen allow="autoplay"
+                    style="width:100%;aspect-ratio:16/9;border:none;border-radius:8px;display:none;"></iframe>
+                <div id="video-modal-placeholder" class="video-placeholder">
+                    <i class="fa-solid fa-circle-play"></i>
+                    <p>示例视频加载中…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
